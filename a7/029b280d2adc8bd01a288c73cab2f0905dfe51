@@ -1,0 +1,30 @@
+docs/index.html
+  s_ad20b6908bbfce::t_149f78545f3d45 1-48
+README.md
+  s_ad20b6908bbfce::t_149f78545f3d45 1-10,12-71
+  s_ad20b6908bbfce::t_12203df1a63adb 11
+AGENTS.md
+  s_ad20b6908bbfce::t_149f78545f3d45 1-115
+notes/compare-json-values.md
+  s_ad20b6908bbfce::t_418cde57624467 51-75,79-82
+  s_ad20b6908bbfce::t_149f78545f3d45 1-50,83-112
+  s_ad20b6908bbfce::t_12203df1a63adb 76-78
+docs/tools/json-diff.html
+  s_ad20b6908bbfce::t_97767d49d893f6 1-217
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a7029b280d2adc8bd01a288c73cab2f0905dfe51",
+  "prompts": {},
+  "sessions": {
+    "s_ad20b6908bbfce": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2670a-2e8d-71b0-b99b-23f4916d2342",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Cavan Wagg <cavanwag@ats-inc.com>"
+    }
+  }
+}
