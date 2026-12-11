@@ -1,0 +1,217 @@
+<!doctype html>
+<!--
+MIT License
+
+Copyright (c) 2026 Cavan Wagg
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Compare two JSON values locally in your browser, without dependencies or uploads.">
+  <title>Compare JSON values — TIL</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.6; }
+    body { max-width: 68rem; margin: auto; padding: 2rem 1.25rem; }
+    a { color: light-dark(#1554a0, #91c4ff); text-underline-offset: .2em; }
+    h1 { margin-bottom: .25rem; }
+    .inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    label { display: block; font-weight: 600; margin-bottom: .4rem; }
+    textarea { box-sizing: border-box; width: 100%; min-height: 18rem; padding: .8rem; border: 1px solid #888; border-radius: .3rem; font: .95rem/1.5 ui-monospace, monospace; resize: vertical; }
+    .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1rem 0; }
+    button { padding: .6rem 1rem; border: 1px solid #888; border-radius: .3rem; font: inherit; cursor: pointer; }
+    button[type="submit"] { background: #1554a0; color: white; border-color: #1554a0; }
+    :focus-visible { outline: 3px solid light-dark(#1554a0, #91c4ff); outline-offset: 3px; }
+    #status { font-weight: 600; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    caption { text-align: left; padding-bottom: .5rem; }
+    th, td { border-bottom: 1px solid #888; padding: .65rem; vertical-align: top; }
+    td { white-space: pre-wrap; overflow-wrap: anywhere; font: .9rem/1.5 ui-monospace, monospace; }
+    footer { border-top: 1px solid #888; margin-top: 2rem; padding-top: 1rem; }
+    @media (max-width: 42rem) { .inputs { grid-template-columns: 1fr; } textarea { min-height: 12rem; } }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="../index.html">TIL index</a>
+    <h1>Compare JSON values</h1>
+    <p>Paste two JSON values, then select <strong>Compare</strong>.</p>
+    <p>Object key order is ignored. Arrays are compared by position.
+      Input stays in this page. No storage, uploads, or network requests are used.</p>
+  </header>
+  <main>
+    <noscript><p>JavaScript must be enabled to run this tool.</p></noscript>
+    <form id="compare-form">
+      <div class="inputs">
+        <div>
+          <label for="before">Before JSON</label>
+          <textarea id="before" spellcheck="false" autocapitalize="off" aria-describedby="input-help"></textarea>
+        </div>
+        <div>
+          <label for="after">After JSON</label>
+          <textarea id="after" spellcheck="false" autocapitalize="off" aria-describedby="input-help"></textarea>
+        </div>
+      </div>
+      <p id="input-help">Use valid JSON, including quoted object keys. Empty input is invalid.
+        Select Load sample to restore the example.</p>
+      <div class="actions">
+        <button type="submit">Compare</button>
+        <button type="button" id="sample">Load sample</button>
+      </div>
+    </form>
+    <section aria-labelledby="results-heading">
+      <h2 id="results-heading">Result</h2>
+      <p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
+      <div class="table-wrap" id="results" hidden>
+        <table>
+          <caption>Paths use JSON Pointer notation. (root) means the whole value. (missing) means no property or array element exists.</caption>
+          <thead><tr><th scope="col">Path</th><th scope="col">Change</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+          <tbody id="changes"></tbody>
+        </table>
+      </div>
+    </section>
+    <details>
+      <summary>Method and limits</summary>
+      <p>Objects are compared by their own keys. Arrays are compared by index,
+        so an insertion can cause several differences. A type change or an added
+        or removed container is shown as one difference at that path.</p>
+      <p>JSON.parse uses JavaScript numbers. Large integers can lose precision,
+        and duplicate object keys keep only the last value. Use small JSON inputs;
+        large or deeply nested data can exceed browser limits.</p>
+    </details>
+  </main>
+  <footer>
+    <a href="https://github.com/CavanWagg/TIL/blob/main/notes/compare-json-values.md">Technique and verification</a> ·
+    <a href="https://github.com/CavanWagg/TIL/blob/main/docs/tools/json-diff.html">Source</a> ·
+    <a href="https://github.com/CavanWagg/TIL/blob/main/LICENSE">MIT license</a>
+  </footer>
+  <script>
+    "use strict";
+
+    const beforeInput = document.getElementById("before");
+    const afterInput = document.getElementById("after");
+    const status = document.getElementById("status");
+    const results = document.getElementById("results");
+    const changes = document.getElementById("changes");
+    const missing = Symbol("missing");
+
+    function kind(value) {
+      if (value === null) return "null";
+      if (Array.isArray(value)) return "array";
+      return typeof value;
+    }
+
+    // Escape path segments as specified by JSON Pointer (RFC 6901).
+    function pointerSegment(key) {
+      return String(key).replace(/~/g, "~0").replace(/\//g, "~1");
+    }
+
+    function differences(before, after, path = "", output = []) {
+      if (before === after) return output;
+      const beforeKind = kind(before);
+      const afterKind = kind(after);
+      if (beforeKind === afterKind && beforeKind === "object") {
+        const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].sort();
+        for (const key of keys) {
+          differences(
+            Object.hasOwn(before, key) ? before[key] : missing,
+            Object.hasOwn(after, key) ? after[key] : missing,
+            `${path}/${pointerSegment(key)}`, output
+          );
+        }
+      } else if (beforeKind === afterKind && beforeKind === "array") {
+        for (let index = 0; index < Math.max(before.length, after.length); index++) {
+          differences(
+            index < before.length ? before[index] : missing,
+            index < after.length ? after[index] : missing,
+            `${path}/${index}`, output
+          );
+        }
+      } else {
+        output.push({ path: path || "(root)", before, after,
+          change: before === missing ? "Added" : after === missing ? "Removed" : "Changed" });
+      }
+      return output;
+    }
+
+    function compare() {
+      changes.replaceChildren();
+      results.hidden = true;
+      beforeInput.removeAttribute("aria-invalid");
+      afterInput.removeAttribute("aria-invalid");
+      const values = [];
+      for (const [label, input] of [["Before", beforeInput], ["After", afterInput]]) {
+        try {
+          values.push(JSON.parse(input.value));
+        } catch (error) {
+          status.textContent = `${label} JSON is invalid: ${error.message}`;
+          input.setAttribute("aria-invalid", "true");
+          input.focus();
+          return;
+        }
+      }
+      try {
+        const rows = differences(values[0], values[1]);
+        const fragment = document.createDocumentFragment();
+        for (const row of rows) {
+          const tr = document.createElement("tr");
+          for (const value of [row.path, row.change,
+            row.before === missing ? "(missing)" : JSON.stringify(row.before),
+            row.after === missing ? "(missing)" : JSON.stringify(row.after)]) {
+            const td = document.createElement("td");
+            td.textContent = value;
+            tr.append(td);
+          }
+          fragment.append(tr);
+        }
+        changes.append(fragment);
+        results.hidden = rows.length === 0;
+        status.textContent = rows.length === 0 ? "No differences." :
+          `${rows.length} difference${rows.length === 1 ? "" : "s"} found.`;
+      } catch {
+        status.textContent = "Comparison failed. Use a smaller or less deeply nested JSON value.";
+      }
+    }
+
+    function loadSample() {
+      beforeInput.value = JSON.stringify({ name: "TIL", tags: ["json", "tools"], draft: true }, null, 2);
+      afterInput.value = JSON.stringify({ tags: ["json", "browser"], name: "TIL", published: true }, null, 2);
+      compare();
+    }
+
+    document.getElementById("compare-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      compare();
+    });
+    document.getElementById("sample").addEventListener("click", loadSample);
+    for (const input of [beforeInput, afterInput]) {
+      input.addEventListener("input", () => {
+        results.hidden = true;
+        changes.replaceChildren();
+        input.removeAttribute("aria-invalid");
+        status.textContent = "Input changed. Select Compare to update the result.";
+      });
+    }
+    loadSample();
+  </script>
+</body>
+</html>
