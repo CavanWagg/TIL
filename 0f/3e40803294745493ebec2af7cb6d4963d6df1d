@@ -1,0 +1,25 @@
+notes/check-react-memoization.md
+  s_0e8ee46eaf4ace::t_d4e3a94810145e 85-88
+  s_0e8ee46eaf4ace::t_d952b0a840444e 1-84,89-120
+README.md
+  s_0e8ee46eaf4ace::t_d952b0a840444e 13
+docs/index.html
+  s_0e8ee46eaf4ace::t_d952b0a840444e 33-40
+  s_0e8ee46eaf4ace::t_287a41633dc6f9 32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0f3e40803294745493ebec2af7cb6d4963d6df1d",
+  "prompts": {},
+  "sessions": {
+    "s_0e8ee46eaf4ace": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2672d-863e-7662-b033-b6a13ac1a09e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Cavan Wagg <cavanwag@ats-inc.com>"
+    }
+  }
+}
