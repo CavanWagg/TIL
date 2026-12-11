@@ -10,6 +10,7 @@ Inspired by Simon Willison's
 
 | Date | Entry | Tool source | Topics |
 | --- | --- | --- | --- |
+| 2026-12-11 | [Check React memoization across a parent render](notes/check-react-memoization.md) | — | React, memoization, React DevTools, Object.is, JavaScript |
 | 2026-12-11 | [Compare JSON values](notes/compare-json-values.md) | [JSON comparison tool](docs/tools/json-diff.html) | JSON, JavaScript, browser |
 
 The tool link above opens the source on GitHub. Use the local preview to run it.
